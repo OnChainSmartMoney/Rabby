@@ -69,6 +69,7 @@ const ManageAddress = () => {
   const AuthenticationDeleteModalPromise = useCallback(
     async (title: string, onFinished: () => void, onCancel?: () => void) => {
       await AuthenticationModalPromise({
+        verifyAdminPassword: true,
         confirmText: t('page.manageAddress.confirm'),
         cancelText: t('page.manageAddress.cancel'),
         title: title,
@@ -77,6 +78,9 @@ const ManageAddress = () => {
           t('page.manageAddress.delete-checklist-1'),
           t('page.manageAddress.delete-checklist-2'),
         ],
+        validationHandler: async (password) => {
+          await wallet.verifyAdminPassword(password);
+        },
         async onFinished() {
           await onFinished();
         },
@@ -106,6 +110,19 @@ const ManageAddress = () => {
     async (list: IDisplayedAccountWithBalance[], deleteGroup = true) => {
       setDeleteList(list);
       setDeleteGroup(deleteGroup);
+
+      await AuthenticationModalPromise({
+        verifyAdminPassword: true,
+        confirmText: t('global.Confirm'),
+        cancelText: t('global.Cancel'),
+        title: 'Enter Password',
+        validationHandler: async (password: string) =>
+          await wallet.verifyAdminPassword(password),
+        onCancel() {
+          // do nothing
+        },
+        wallet,
+      });
 
       if (list?.[0].type === KEYRING_TYPE['SimpleKeyring']) {
         const count = list.length;

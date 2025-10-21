@@ -32,6 +32,7 @@ import {
   uninstalledService,
   OfflineChainsService,
   perpsService,
+  adminService,
 } from 'background/service';
 import buildinProvider, {
   EthereumProvider,
@@ -183,22 +184,30 @@ export class WalletController extends BaseController {
   verifyPassword = (password: string) =>
     keyringService.verifyPassword(password);
 
+  setAdminPassword = async (password: string) => {
+    await adminService.setAdminPassword(password);
+  };
+  verifyAdminPassword = async (password: string) => {
+    await adminService.verifyAdminPassword(password);
+  };
+
   setWhitelist = async (password: string, addresses: string[]) => {
-    await this.verifyPassword(password);
+    await this.verifyAdminPassword(password);
     whitelistService.setWhitelist(addresses);
   };
 
   addWhitelist = async (password: string, address: string) => {
-    await this.verifyPassword(password);
+    await this.verifyAdminPassword(password);
     whitelistService.addWhitelist(address);
   };
 
-  removeWhitelist = async (address: string) => {
+  removeWhitelist = async (address: string, password: string) => {
+    await adminService.verifyAdminPassword(password);
     whitelistService.removeWhitelist(address);
   };
 
   toggleWhitelist = async (password: string, enable: boolean) => {
-    await this.verifyPassword(password);
+    await this.verifyAdminPassword(password);
     if (enable) {
       whitelistService.enableWhitelist();
     } else {
@@ -3112,14 +3121,24 @@ export class WalletController extends BaseController {
     password: string,
     { address, type }: { address: string; type: string }
   ) => {
-    await this.verifyPassword(password);
+    await this.verifyAdminPassword(password);
     const keyring = await keyringService.getKeyringForAccount(address, type);
     if (!keyring) return null;
     return await keyring.exportAccount(address);
   };
 
-  getMnemonics = async (password: string, address: string) => {
-    await this.verifyPassword(password);
+  getPrivateKeyByAdmin = async (
+    adminPassword: string,
+    { address, type }: { address: string; type: string }
+  ) => {
+    await this.verifyAdminPassword(adminPassword);
+    const keyring = await keyringService.getKeyringForAccount(address, type);
+    if (!keyring) return null;
+    return await keyring.exportAccount(address);
+  };
+
+  getMnemonicsByAdmin = async (adminPassword: string, address: string) => {
+    await this.verifyAdminPassword(adminPassword);
     const keyring = await keyringService.getKeyringForAccount(
       address,
       KEYRING_CLASS.MNEMONIC

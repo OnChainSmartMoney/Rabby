@@ -66,6 +66,20 @@ describe('keyringService', () => {
     sinon.restore();
   });
 
+  describe('admin password service', () => {
+    it('should validate admin password correctly', async () => {
+      const { default: adminService } = await import(
+        '@/background/service/admin'
+      );
+      await adminService.init();
+      await adminService.setAdminPassword('my-admin');
+      await expect(adminService.verifyAdminPassword('wrong')).rejects.toThrow();
+      await expect(
+        adminService.verifyAdminPassword('my-admin')
+      ).resolves.toBeUndefined();
+    });
+  });
+
   describe('submitPassword', () => {
     it('emits "unlock" event', async () => {
       await keyringService.setLocked();

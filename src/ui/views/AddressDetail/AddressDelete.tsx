@@ -60,6 +60,7 @@ export const AddressDelete = ({
       type === KEYRING_TYPE.SimpleKeyring
     ) {
       await AuthenticationModalPromise({
+        verifyAdminPassword: true,
         confirmText: t('global.Confirm'),
         cancelText: t('global.Cancel'),
         title: t('page.addressDetail.delete-address'),

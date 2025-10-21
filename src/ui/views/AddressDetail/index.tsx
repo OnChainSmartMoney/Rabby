@@ -41,20 +41,20 @@ const AddressDetail = () => {
   }, []);
 
   const handleWhitelistChange = async (checked: boolean) => {
-    if (!checked) {
-      await wallet.removeWhitelist(address);
-      const cexId = await wallet.getCexId(address);
-      if (cexId) {
-        await wallet.updateCexId(address, '');
-      }
-      return;
-    }
     AuthenticationModalPromise({
       title: t('page.addressDetail.add-to-whitelist'),
       cancelText: t('global.Cancel'),
       wallet,
       containerClassName: 'whitelist-confirm-modal',
       validationHandler: async (password) => {
+        if (!checked) {
+          await wallet.removeWhitelist(address, password);
+          const cexId = await wallet.getCexId(address);
+          if (cexId) {
+            await wallet.updateCexId(address, '');
+          }
+          return;
+        }
         await wallet.addWhitelist(password, address);
       },
       onFinished() {

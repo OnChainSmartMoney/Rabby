@@ -45,6 +45,7 @@ interface AuthenticationModalProps extends WrappedComponentProps {
   getContainer?: DrawerProps['getContainer'];
   btnClassName?: string;
   containerClassName?: string;
+  verifyAdminPassword?: boolean;
 }
 
 const Description = styled.div`
@@ -139,6 +140,7 @@ const AuthenticationPopup = ({
   confrimClassName,
   btnClassName,
   containerClassName,
+  verifyAdminPassword = false,
 }: AuthenticationModalProps) => {
   const [visible, setVisible] = useState(false);
   const [form] = Form.useForm();
@@ -161,7 +163,11 @@ const AuthenticationPopup = ({
       if (validationHandler) {
         await validationHandler(password);
       } else {
-        await wallet?.verifyPassword(password);
+        if (verifyAdminPassword) {
+          await wallet?.verifyAdminPassword(password);
+        } else {
+          await wallet?.verifyPassword(password);
+        }
       }
       onFinished();
       setVisible(false);

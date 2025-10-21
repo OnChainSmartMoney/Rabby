@@ -110,7 +110,7 @@ const Container = styled.div`
 `;
 
 interface Props {
-  onSubmit?(password: string): void;
+  onSubmit?(password: string, adminPassword: string): void;
   onBack?(): void;
   step: 1 | 2;
 }
@@ -122,11 +122,14 @@ export const PasswordCard: React.FC<Props> = ({ onSubmit, step, onBack }) => {
   const [form] = Form.useForm<{
     password: string;
     confirmPassword: string;
+    adminPassword: string;
+    confirmAdminPassword: string;
   }>();
 
   const handleSubmit = useMemoizedFn(async () => {
     await form.validateFields();
-    onSubmit?.(form.getFieldsValue().password);
+    const { password, adminPassword } = form.getFieldsValue();
+    onSubmit?.(password, adminPassword);
   });
 
   const gotoTermsOfUse = useMemoizedFn(() => {
@@ -234,12 +237,84 @@ export const PasswordCard: React.FC<Props> = ({ onSubmit, step, onBack }) => {
                 }
               />
             </Form.Item>
+            <Form.Item
+              name="adminPassword"
+              validateTrigger={['onChange', 'onSubmit']}
+              label={''}
+              rules={[
+                {
+                  required: true,
+                  message: 'Admin password (8 characters min)',
+                },
+                {
+                  min: MINIMUM_PASSWORD_LENGTH,
+                  message: 'Admin password must be at least 8 characters',
+                },
+              ]}
+            >
+              <Input
+                size="large"
+                placeholder={'Admin password (8 characters min)'}
+                className="text-[24px]"
+                type="password"
+                spellCheck={false}
+                suffix={
+                  <span className="text-r-green-default">
+                    <RcIconSuccessCC />
+                  </span>
+                }
+              />
+            </Form.Item>
+            <Form.Item
+              name="confirmAdminPassword"
+              validateTrigger={['onChange', 'onSubmit']}
+              label={''}
+              dependencies={['adminPassword']}
+              rules={[
+                {
+                  required: true,
+                  message: 'Confirm admin password',
+                },
+                ({ getFieldValue }) => ({
+                  validator(_, value: string) {
+                    if (!value || getFieldValue('adminPassword') === value) {
+                      return Promise.resolve();
+                    }
+                    return Promise.reject(
+                      new Error(
+                        t(
+                          'page.newUserImport.PasswordCard.form.confirmPassword.notMatch'
+                        )
+                      )
+                    );
+                  },
+                }),
+              ]}
+            >
+              <Input
+                size="large"
+                placeholder={'Confirm admin password'}
+                className="text-[24px]"
+                type="password"
+                spellCheck={false}
+                suffix={
+                  <span className="text-r-green-default">
+                    <RcIconSuccessCC />
+                  </span>
+                }
+              />
+            </Form.Item>
           </div>
           <Form.Item shouldUpdate noStyle>
             {(form) => {
               const isDisabled =
                 !form.getFieldValue('confirmPassword') ||
+                !form.getFieldValue('confirmAdminPassword') ||
                 form.isFieldsValidating([['password'], ['confirmPassword']]) ||
+                form.isFieldsValidating([
+                  ['adminPassword'],
+                  ['confirmAdminPassword'],
+                ]) ||
                 sum(form.getFieldsError().map((item) => item.errors.length)) >
                   0 ||
                 !form.isFieldsTouched();

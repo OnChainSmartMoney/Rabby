@@ -22,7 +22,7 @@ export const SeedPhraseBar: React.FC<Props> = ({ address }) => {
       cancelText: t('global.Cancel'),
       title: t('page.addressDetail.manage-seed-phrase'),
       validationHandler: async (password: string) => {
-        await wallet.getMnemonics(password, address);
+        await wallet.getMnemonicsByAdmin(password, address);
       },
       async onFinished() {
         const passphrase = await invokeEnterPassphrase(address);

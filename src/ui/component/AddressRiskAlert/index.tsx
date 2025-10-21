@@ -391,10 +391,11 @@ export const AddressRiskAlert = ({
   const handleSubmit = async ({ password }: { password: string }) => {
     try {
       if (shouldPassword) {
-        await wallet?.verifyPassword(password);
+        await wallet?.verifyAdminPassword(password);
         await wallet.addWhitelist(password, address);
       } else {
-        await wallet.removeWhitelist(address);
+        await wallet?.verifyAdminPassword(password);
+        await wallet.removeWhitelist(address, password);
       }
       onConfirm?.(
         riskInfos?.addressDesc?.cex?.is_deposit

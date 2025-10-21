@@ -47,6 +47,7 @@ import {
   whitelistService,
   OfflineChainsService,
   perpsService,
+  adminService,
 } from './service';
 import { customTestnetService } from './service/customTestnet';
 import { GasAccountServiceStore } from './service/gasAccount';
@@ -105,6 +106,7 @@ async function restoreAppState() {
   await transactionWatchService.init();
   await transactionBroadcastWatchService.init();
   await pageStateCacheService.init();
+  await adminService.init();
   await transactionHistoryService.init();
   await contactBookService.init();
   await signTextHistoryService.init();

@@ -280,6 +280,7 @@ export const useBackUp = () => {
   const handleBackup = useCallback(
     async (publicKey: string, index) => {
       await AuthenticationModalPromise({
+        verifyAdminPassword: true,
         confirmText: t('page.manageAddress.confirm'),
         cancelText: t('page.manageAddress.cancel'),
         title: t('page.manageAddress.backup-seed-phrase'),
@@ -304,7 +305,7 @@ export const useBackUp = () => {
         wallet,
       });
     },
-    [wallet?.getPrivateKey, wallet?.getMnemonics]
+    [wallet?.getPrivateKey, wallet?.getMnemonicsByAdmin]
   );
   return handleBackup;
 };

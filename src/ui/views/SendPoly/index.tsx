@@ -27,6 +27,7 @@ import { ReactComponent as RcIconAddWhitelist } from '@/ui/assets/address/add-wh
 import { ReactComponent as RcIconDeleteAddress } from 'ui/assets/address/delete.svg';
 import { ReactComponent as IconAdd } from '@/ui/assets/address/add.svg';
 import IconSuccess from 'ui/assets/success.svg';
+import AuthenticationModalPromise from 'ui/component/AuthenticationModal';
 
 const unimportedBalancesCache: Record<string, number> = {};
 const queue = new PQueue({ interval: 1000, intervalCap: 8, concurrency: 8 }); // 每秒最多5个
@@ -209,23 +210,38 @@ const SendPoly = () => {
   };
 
   const handleDeleteWhitelist = async (address: string) => {
-    await wallet.removeWhitelist(address);
-    const isImported = importWhitelistAccounts.some((a) =>
-      isSameAddress(a.address, address)
-    );
-    if (!isImported) {
-      await wallet.removeContactInfo(address);
-    } else {
-      const cexId = await wallet.getCexId(address);
-      if (cexId) {
-        await wallet.updateCexId(address, '');
-      }
-    }
-    dispatch.whitelist.getWhitelist();
-    dispatch.contactBook.getContactBookAsync();
-    message.success({
-      icon: <img src={IconSuccess} className="icon icon-success" />,
-      content: t('page.whitelist.tips.removed'),
+    AuthenticationModalPromise({
+      title: t('page.sendPoly.whitelist.removeFromWhitelist'),
+      cancelText: t('global.Cancel'),
+      wallet,
+      containerClassName: 'whitelist-confirm-modal',
+      validationHandler: async (password) => {
+        await wallet.verifyAdminPassword(password);
+        await wallet.removeWhitelist(address, password);
+        const isImported = importWhitelistAccounts.some((a) =>
+          isSameAddress(a.address, address)
+        );
+        if (!isImported) {
+          await wallet.removeContactInfo(address);
+        } else {
+          const cexId = await wallet.getCexId(address);
+          if (cexId) {
+            await wallet.updateCexId(address, '');
+          }
+        }
+        dispatch.whitelist.getWhitelist();
+        dispatch.contactBook.getContactBookAsync();
+        message.success({
+          icon: <img src={IconSuccess} className="icon icon-success" />,
+          content: t('page.whitelist.tips.removed'),
+        });
+      },
+      onFinished() {
+        // dispatch.whitelist.getWhitelist();
+      },
+      onCancel() {
+        // do nothing
+      },
     });
   };
 

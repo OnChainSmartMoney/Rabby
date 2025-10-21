@@ -30,6 +30,7 @@ export const QRCodePanel: React.FC = () => {
   const handleClickQRCode = React.useCallback(async () => {
     try {
       await AuthenticationModalPromise({
+        verifyAdminPassword: true,
         title: t('page.syncToMobile.verifyPassword'),
         wallet,
       });

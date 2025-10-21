@@ -7,6 +7,7 @@ import { WrappedComponentProps, wrapModalPromise } from '../Modal/WrapPromise';
 
 interface AuthenticationModalProps extends WrappedComponentProps {
   title?: string;
+  verifyAdminPassword?: boolean;
 }
 
 const PasswordFormItem = styled(Form.Item)`
@@ -28,6 +29,7 @@ const AuthenticationModal: React.FC<AuthenticationModalProps> = ({
   onCancel,
   wallet,
   title,
+  verifyAdminPassword = false,
 }) => {
   const { t } = useTranslation();
   const [visible, setVisible] = useState(true);
@@ -48,7 +50,11 @@ const AuthenticationModal: React.FC<AuthenticationModalProps> = ({
     async ({ password }: { password: string }) => {
       try {
         setSubmitting(true);
-        await wallet.verifyPassword(password);
+        if (verifyAdminPassword) {
+          await wallet.verifyAdminPassword(password);
+        } else {
+          await wallet.verifyPassword(password);
+        }
         setVisible(false);
         onFinished();
       } catch (error) {

@@ -40,17 +40,19 @@ export const AddressBackup = ({ address, type }: Props) => {
           ? t('page.addressDetail.backup-private-key')
           : t('page.addressDetail.backup-seed-phrase'),
       validationHandler: async (password: string) => {
+        await wallet.verifyAdminPassword(password);
+
         if (type === KEYRING_TYPE.HdKeyring) {
           await invokeEnterPassphrase(address);
         }
 
         if (path === 'private-key') {
-          data = await wallet.getPrivateKey(password, {
+          data = await wallet.getPrivateKeyByAdmin(password, {
             address,
             type,
           });
         } else {
-          data = await wallet.getMnemonics(password, address);
+          data = await wallet.getMnemonicsByAdmin(password, address);
         }
       },
       onFinished() {

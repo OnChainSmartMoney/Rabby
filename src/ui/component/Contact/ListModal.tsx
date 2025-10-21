@@ -94,6 +94,7 @@ const ListModal = ({
 
   const handleSaveWhitelist = async (list: string[]) => {
     await AuthenticationModalPromise({
+      verifyAdminPassword: true,
       confirmText: t('global.Confirm'),
       cancelText: t('global.Cancel'),
       title: t('component.Contact.ListModal.authModal.title'),

@@ -25,163 +25,176 @@ export const NewUserSetPassword = () => {
   const wallet = useWallet();
   const dispatch = useRabbyDispatch();
 
-  const handlePrivateKey = useMemoizedFn(async (password: string) => {
-    try {
-      if (!store.privateKey) {
-        throw new Error('empty private key');
-      }
-      await wallet.boot(password);
-      await wallet.importPrivateKey(store.privateKey);
-      history.push('/new-user/success');
-    } catch (e) {
-      console.error(e);
-      message.error(e.message);
-      throw e;
-    }
-  });
-
-  const handleSeedPhrase = useMemoizedFn(async (password: string) => {
-    try {
-      if (!store.seedPhrase) {
-        throw new Error('empty seed phrase');
-      }
-      let stashKeyringId: number | null = null;
-
-      if (!isCreated) {
+  const handlePrivateKey = useMemoizedFn(
+    async (password: string, adminPassword: string) => {
+      try {
+        if (!store.privateKey) {
+          throw new Error('empty private key');
+        }
+        // set admin password first
+        await wallet.setAdminPassword(adminPassword);
         await wallet.boot(password);
-        const {
-          keyringId,
-          isExistedKR,
-        } = await wallet.generateKeyringWithMnemonic(
-          store.seedPhrase,
-          store.passphrase || ''
+        await wallet.importPrivateKey(store.privateKey);
+        history.push('/new-user/success');
+      } catch (e) {
+        console.error(e);
+        message.error(e.message);
+        throw e;
+      }
+    }
+  );
+
+  const handleSeedPhrase = useMemoizedFn(
+    async (password: string, adminPassword: string) => {
+      try {
+        if (!store.seedPhrase) {
+          throw new Error('empty seed phrase');
+        }
+        let stashKeyringId: number | null = null;
+
+        if (!isCreated) {
+          await wallet.setAdminPassword(adminPassword);
+          await wallet.boot(password);
+          const {
+            keyringId,
+            isExistedKR,
+          } = await wallet.generateKeyringWithMnemonic(
+            store.seedPhrase,
+            store.passphrase || ''
+          );
+
+          dispatch.importMnemonics.switchKeyring({
+            finalMnemonics: store.seedPhrase,
+            passphrase: store.passphrase,
+            isExistedKeyring: isExistedKR,
+            stashKeyringId: keyringId,
+          });
+          stashKeyringId = keyringId;
+          dispatch.importMnemonics.switchKeyring({
+            stashKeyringId: stashKeyringId as number,
+          });
+
+          const accounts = await dispatch.importMnemonics.getAccounts({
+            start: 0,
+            end: 1,
+          });
+
+          await dispatch.importMnemonics.setSelectedAccounts([
+            accounts[0].address,
+          ]);
+          await dispatch.importMnemonics.confirmAllImportingAccountsAsync();
+
+          setStore({
+            password,
+          });
+
+          history.push({
+            pathname: '/new-user/success',
+            search: `?hd=${KEYRING_CLASS.MNEMONIC}&keyringId=${String(
+              stashKeyringId || ''
+            )}&isCreated=${false}`,
+          });
+        } else {
+          await wallet.setAdminPassword(adminPassword);
+          await wallet.boot(password);
+          await wallet.createKeyringWithMnemonics(store.seedPhrase);
+          const keyring = await wallet.getKeyringByMnemonic(
+            store.seedPhrase,
+            store.passphrase
+          );
+
+          stashKeyringId = await wallet.getMnemonicKeyRingIdFromPublicKey(
+            keyring!.publicKey!
+          );
+
+          dispatch.importMnemonics.switchKeyring({
+            stashKeyringId: stashKeyringId as number,
+          });
+
+          const accounts = await dispatch.importMnemonics.getAccounts({
+            start: 0,
+            end: 1,
+          });
+
+          await dispatch.importMnemonics.setSelectedAccounts([
+            accounts[0].address,
+          ]);
+          await dispatch.importMnemonics.confirmAllImportingAccountsAsync();
+
+          history.push({
+            pathname: '/new-user/success',
+            search: `?hd=${KEYRING_CLASS.MNEMONIC}&keyringId=${stashKeyringId}&isCreated=${isCreated}`,
+          });
+        }
+      } catch (e) {
+        console.error(e);
+        message.error(e.message);
+      }
+    }
+  );
+
+  const handleGnosis = useMemoizedFn(
+    async (password: string, adminPassword: string) => {
+      try {
+        if (!store.gnosis?.address) {
+          throw new Error('empty safe address');
+        }
+        await wallet.setAdminPassword(adminPassword);
+        await wallet.boot(password);
+        await wallet.importGnosisAddress(
+          store.gnosis.address,
+          store.gnosis.chainList.map((item) => item.network)
         );
-
-        dispatch.importMnemonics.switchKeyring({
-          finalMnemonics: store.seedPhrase,
-          passphrase: store.passphrase,
-          isExistedKeyring: isExistedKR,
-          stashKeyringId: keyringId,
+        history.push({
+          pathname: '/new-user/success',
+          search: qs.stringify({
+            brand: KEYRING_TYPE.GnosisKeyring,
+          }),
         });
-        stashKeyringId = keyringId;
-        dispatch.importMnemonics.switchKeyring({
-          stashKeyringId: stashKeyringId as number,
-        });
+      } catch (e) {
+        console.error(e);
+        message.error(e.message);
+        throw e;
+      }
+    }
+  );
 
-        const accounts = await dispatch.importMnemonics.getAccounts({
-          start: 0,
-          end: 1,
-        });
+  const handleSubmit = useMemoizedFn(
+    async (password: string, adminPassword: string) => {
+      if (type === 'private-key') {
+        handlePrivateKey(password, adminPassword);
+      }
+      if (type === 'seed-phrase') {
+        handleSeedPhrase(password, adminPassword);
+      }
 
-        await dispatch.importMnemonics.setSelectedAccounts([
-          accounts[0].address,
-        ]);
-        await dispatch.importMnemonics.confirmAllImportingAccountsAsync();
+      if (type === 'gnosis-address') {
+        handleGnosis(password, adminPassword);
+      }
 
+      if (
+        ([
+          KEYRING_CLASS.HARDWARE.TREZOR,
+          KEYRING_CLASS.HARDWARE.ONEKEY,
+          KEYRING_CLASS.HARDWARE.GRIDPLUS,
+          KEYRING_CLASS.HARDWARE.LEDGER,
+          KEYRING_CLASS.HARDWARE.KEYSTONE,
+          KEYRING_CLASS.HARDWARE.BITBOX02,
+        ] as string[]).includes(type)
+      ) {
         setStore({
           password,
         });
-
         history.push({
-          pathname: '/new-user/success',
-          search: `?hd=${KEYRING_CLASS.MNEMONIC}&keyringId=${String(
-            stashKeyringId || ''
-          )}&isCreated=${false}`,
-        });
-      } else {
-        await wallet.boot(password);
-        await wallet.createKeyringWithMnemonics(store.seedPhrase);
-        const keyring = await wallet.getKeyringByMnemonic(
-          store.seedPhrase,
-          store.passphrase
-        );
-
-        stashKeyringId = await wallet.getMnemonicKeyRingIdFromPublicKey(
-          keyring!.publicKey!
-        );
-
-        dispatch.importMnemonics.switchKeyring({
-          stashKeyringId: stashKeyringId as number,
-        });
-
-        const accounts = await dispatch.importMnemonics.getAccounts({
-          start: 0,
-          end: 1,
-        });
-
-        await dispatch.importMnemonics.setSelectedAccounts([
-          accounts[0].address,
-        ]);
-        await dispatch.importMnemonics.confirmAllImportingAccountsAsync();
-
-        history.push({
-          pathname: '/new-user/success',
-          search: `?hd=${KEYRING_CLASS.MNEMONIC}&keyringId=${stashKeyringId}&isCreated=${isCreated}`,
+          pathname: `/new-user/import/hardware/${type}`,
+          search: qs.stringify({
+            brand,
+          }),
         });
       }
-    } catch (e) {
-      console.error(e);
-      message.error(e.message);
+      return;
     }
-  });
-
-  const handleGnosis = useMemoizedFn(async (password: string) => {
-    try {
-      if (!store.gnosis?.address) {
-        throw new Error('empty safe address');
-      }
-      await wallet.boot(password);
-      await wallet.importGnosisAddress(
-        store.gnosis.address,
-        store.gnosis.chainList.map((item) => item.network)
-      );
-      history.push({
-        pathname: '/new-user/success',
-        search: qs.stringify({
-          brand: KEYRING_TYPE.GnosisKeyring,
-        }),
-      });
-    } catch (e) {
-      console.error(e);
-      message.error(e.message);
-      throw e;
-    }
-  });
-
-  const handleSubmit = useMemoizedFn(async (password: string) => {
-    if (type === 'private-key') {
-      handlePrivateKey(password);
-    }
-    if (type === 'seed-phrase') {
-      handleSeedPhrase(password);
-    }
-
-    if (type === 'gnosis-address') {
-      handleGnosis(password);
-    }
-
-    if (
-      ([
-        KEYRING_CLASS.HARDWARE.TREZOR,
-        KEYRING_CLASS.HARDWARE.ONEKEY,
-        KEYRING_CLASS.HARDWARE.GRIDPLUS,
-        KEYRING_CLASS.HARDWARE.LEDGER,
-        KEYRING_CLASS.HARDWARE.KEYSTONE,
-        KEYRING_CLASS.HARDWARE.BITBOX02,
-      ] as string[]).includes(type)
-    ) {
-      setStore({
-        password,
-      });
-      history.push({
-        pathname: `/new-user/import/hardware/${type}`,
-        search: qs.stringify({
-          brand,
-        }),
-      });
-    }
-    return;
-  });
+  );
 
   const handleBack = useMemoizedFn(() => {
     if (history.length > 1) {
