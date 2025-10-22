@@ -335,8 +335,19 @@ const SendToken = () => {
   });
   useInitCheck(addressDesc);
 
+  const { whitelist } = useRabbySelector((s) => ({
+    whitelist: s.whitelist.whitelist,
+  }));
+
+  const recipientInWhitelist = useMemo(() => {
+    const addr = form.getFieldValue('to');
+    if (!isValidAddress(addr)) return false;
+    return whitelist?.some((w) => isSameAddress(w, addr));
+  }, [form, whitelist]);
+
   const canSubmit =
     isValidAddress(form.getFieldValue('to')) &&
+    recipientInWhitelist &&
     !!currentToken &&
     !balanceError &&
     new BigNumber(form.getFieldValue('amount')).gte(0) &&
@@ -572,6 +583,10 @@ const SendToken = () => {
       forceSignPage,
     }: FormSendToken & { forceSignPage?: boolean }) => {
       if (!currentToken) {
+        return;
+      }
+      if (!recipientInWhitelist) {
+        message.error('Recipient address is not in the whitelist');
         return;
       }
       const params = getParams({

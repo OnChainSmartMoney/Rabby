@@ -393,7 +393,7 @@ export const AddressRiskAlert = ({
       if (shouldPassword) {
         await wallet?.verifyAdminPassword(password);
         await wallet.addWhitelist(password, address);
-      } else {
+      } else if (inWhiteList) {
         await wallet?.verifyAdminPassword(password);
         await wallet.removeWhitelist(address, password);
       }
